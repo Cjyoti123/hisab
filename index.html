@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f1f5f9">
+<meta name="description" content="Offline personal income and expense tracker with internal device backup">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="512x512" href="app-icon.png">
+<link rel="apple-touch-icon" href="app-icon.png">
+<title>Daily Expenses Tracker</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#172033;--muted:#718096;--line:#dce3e9;--green:#11796f;--green2:#158477;--red:#cf303b;--shadow:0 1px 3px rgba(23,32,51,0.07);--shadow-lg:0 10px 25px rgba(0,0,0,0.12)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:76px;transform:translateZ(0)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;touch-action:manipulation}
+.wrap{max-width:1200px;margin:auto;padding:24px 18px 36px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.brand h1{font-size:22px;margin:0;font-weight:800;letter-spacing:-.5px}
+.brand p{margin:3px 0 0;color:var(--muted)}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 14px;color:var(--ink);transition:all .15s ease}
+.btn:active{transform:scale(0.97)}
+.btn.primary{background:var(--green);border-color:var(--green);color:white;font-weight:700}
+.btn.small{padding:6px 10px;font-size:12px}
+.btn.icon{width:40px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.currency,.lang-select{height:40px;min-width:85px;border:1px solid var(--line);border-radius:9px;background:#fff;padding:0 8px;font-weight:600}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px;contain:content}
+.card,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);contain:content}
+.metric{padding:16px;display:flex;flex-direction:column;justify-content:space-between}
+.metric-head{display:flex;justify-content:space-between;align-items:center;color:#697789;font-size:11px;font-weight:800;letter-spacing:.45px}
+.metric strong{display:block;font:700 23px ui-monospace,monospace;margin:7px 0 2px}
+.metric small{color:var(--muted);font-size:11px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.hidden-pill{background:#e8faf2;color:#16815b;padding:3px 8px;border-radius:20px;font-size:10px}
+.main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.main>#formPanel>h2,.main>#transactionsPanel .tx-head h2{min-height:24px;display:flex;align-items:center}
+.main>#transactionsPanel{min-width:0}
+.panel{padding:18px}
+.panel h2{font-size:16px;margin:0 0 14px}
+.field{margin:0 0 12px}
+.field label{display:block;font-size:12px;color:#475569;margin-bottom:5px}
+.field input,.field select,.field textarea,.filter input,.filter select{width:100%;border:1px solid #cfd7df;border-radius:9px;padding:12px;background:white;color:var(--ink);min-height:44px}
+.field textarea{resize:vertical;min-height:44px}
+.amount{font:700 16px ui-monospace,monospace!important}
+.save{width:100%;padding:14px;border:0;border-radius:9px;background:var(--green);color:white;font-weight:800;margin-top:2px}
+.tx-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.tx-head h2{margin:0}
+.count{font-size:11px;color:var(--muted);font-weight:500;margin-left:6px}
+.quick-scroll{display:flex;gap:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px;max-width:100%}
+.quick-scroll::-webkit-scrollbar{height:4px}
+.quick-scroll::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+.quick-scroll button{white-space:nowrap;border:0;background:transparent;padding:8px 12px;border-radius:7px;color:#526071;font-size:12px}
+.quick-scroll button.active{background:#f8fafc;box-shadow:0 1px 4px rgba(0,0,0,0.08);color:#111827;font-weight:700}
+.filter{display:grid;grid-template-columns:1fr 130px 130px auto;gap:8px;margin-bottom:12px;align-items:center}
+.filter input,.filter select{min-height:42px}
+.filter label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;transform:translateZ(0)}
+.table-wrap::-webkit-scrollbar{height:6px}
+.table-wrap::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:4px}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #edf0f3;font-size:12px}
+th{color:#64748b;background:#f8fafc;font-size:10px;text-transform:uppercase;letter-spacing:.4px}
+tr:last-child td{border-bottom:0}
+.empty{text-align:center;color:var(--muted);padding:32px!important}
+.type{font-size:10px;font-weight:800;padding:3px 7px;border-radius:20px;background:#e8f7f3;color:#137568}
+.type.expense{background:#fff0f0;color:#bd303b}
+.row-actions{display:flex;gap:5px}
+.row-actions button{border:1px solid var(--line);background:white;border-radius:6px;padding:6px 9px;font-size:11px}
+.summary{margin-top:16px}
+.summary-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.summary-top h2{margin:0}
+.month-select{border:1px solid var(--line);border-radius:8px;background:white;padding:10px}
+.summary-meta{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0;padding-bottom:12px;border-bottom:1px solid var(--line);font-size:12px}
+.summary-meta b{font-family:ui-monospace,monospace}
+.footer{color:var(--muted);font-size:11px;text-align:center;padding:22px 18px 40px}
+
+/* Bulletproof Onscreen Centering & Background Scrollable Modals for All Devices */
+.income-modal{position:fixed;top:0;left:0;right:0;bottom:0;z-index:1000;background:rgba(15,23,42,0.5);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(3px);transform:translateZ(0);overflow-y:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+.income-dialog{width:min(100%,480px);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);margin:auto!important;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-lg);display:flex;flex-direction:column;overflow:hidden;transform:translateZ(0);box-sizing:border-box;position:relative;pointer-events:auto}
+.income-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--line);flex-shrink:0;z-index:10}
+.income-modal-head h2{margin:0;font-size:17px}
+.income-modal-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px}
+.income-close{width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:21px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.income-modal .panel{border:0;box-shadow:none;padding:0}
+.income-modal .panel h2{display:none}
+
+/* Backup Settings Section Styling */
+.setting-box{padding:14px;border-radius:12px;margin-bottom:14px;border:1px solid var(--line);background:#f8fafc}
+.setting-box h3{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.setting-box p{margin:0 0 10px;font-size:12px;color:var(--muted)}
+
+/* Floating Toast & Mobile Sticky Bar */
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(80px) translateZ(0);background:#1e293b;color:#fff;padding:10px 20px;border-radius:25px;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,0.25);z-index:2000;opacity:0;transition:transform 0.25s ease,opacity 0.25s ease;pointer-events:none;white-space:nowrap;will-change:transform,opacity}
+.toast.show{transform:translateX(-50%) translateY(0) translateZ(0);opacity:1}
+
+.mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:64px;background:var(--card);border-top:1px solid var(--line);padding:8px 12px;z-index:990;box-shadow:0 -2px 10px rgba(0,0,0,0.06);gap:8px;align-items:center;justify-content:space-between;transform:translateZ(0)}
+.mobile-nav .btn{flex:1;height:44px;display:flex;align-items:center;justify-content:center;font-weight:700;border-radius:10px;font-size:13px;padding:0}
+.mobile-nav .btn-top{flex:0 0 44px;background:#f1f5f9;border-color:var(--line);font-size:16px}
+
+.scroll-top{position:fixed;bottom:84px;right:18px;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;border:none;box-shadow:var(--shadow-lg);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;z-index:980;opacity:0;visibility:hidden;transition:all 0.2s ease;transform:translateZ(0)}
+.scroll-top.visible{opacity:1;visibility:visible}
+
+.hidden{display:none!important}
+
+/* Dark Mode */
+body.dark{--bg:#101827;--card:#182335;--ink:#edf2f7;--muted:#9aa9bb;--line:#344256}
+body.dark .btn,body.dark input,body.dark select,body.dark textarea,body.dark .currency,body.dark .lang-select,body.dark .month-select,body.dark .row-actions button,body.dark .mobile-nav .btn-top,body.dark .income-modal-head{background:#1d2b40;color:var(--ink);border-color:#3a4a60}
+body.dark th,body.dark .quick-scroll button.active{background:#223148}
+body.dark .table-wrap,body.dark .mobile-nav{border-color:var(--line)}
+body.dark .mobile-nav{background:#182335}
+body.dark .table-wrap::-webkit-scrollbar-thumb,body.dark .quick-scroll::-webkit-scrollbar-thumb{background:#475569}
+body.dark .setting-box{background:#1d2b40;border-color:#3a4a60}
+
+/* Mobile Media Queries */
+@media(max-width:800px){
+  .wrap{padding:16px 12px 28px}
+  .top{align-items:flex-start;flex-direction:column;gap:12px}
+  .actions{width:100%;flex-wrap:wrap;justify-content:flex-start}
+  .actions .add{order:0}
+  .actions .currency,.actions .lang-select{order:1}
+  .actions .icon{margin-left:auto}
+  .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .metric{padding:13px}
+  .metric strong{font-size:20px}
+  .main{grid-template-columns:1fr;gap:14px}
+  .panel{padding:15px}
+  .filter{grid-template-columns:1fr 1fr}
+  .filter .search{grid-column:1/-1}
+  .filter .reset{grid-column:1/-1}
+  .tx-head{align-items:flex-start;flex-direction:column}
+  .quick-scroll{width:100%}
+  .summary-top{align-items:flex-start;flex-direction:column}
+  .mobile-nav{display:flex}
+}
+@media(max-width:480px){
+  .dash{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric strong{font-size:18px}
+}
+@media print{
+  body.print-month .summary{display:block!important}
+  body{background:white;color:#111;padding-bottom:0}
+  .wrap{max-width:none;padding:0}
+  .top,.dash,.main,.footer,.mobile-nav,.scroll-top,.toast{display:none!important}
+  .summary{margin:0;border:0;padding:0}
+  th{background:#eee!important;color:#111}
+  td,th{font-size:10px;padding:7px}
+  .table-wrap{overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1 id="txtAppTitle">Daily Expenses Tracker</h1>
+      <p id="txtAppSubtitle">Track your daily expenses, deposits, and monthly balances offline.</p>
+    </div>
+    <div class="actions">
+      <button class="btn primary add" id="addExpenseBtn">+ Add Expense</button>
+      <button class="btn add" id="addMoney" style="background:var(--green2);color:white;border-color:var(--green2)">+ Add Money</button>
+      <select class="lang-select" id="langSelect" aria-label="Language Selector">
+        <option value="en">English</option>
+        <option value="bn">বাংলা (Bangla)</option>
+        <option value="hi">हिंदी (Hindi)</option>
+      </select>
+      <select class="currency" id="currency" aria-label="Currency">
+        <option value="BDT">৳ (BDT)</option>
+        <option value="USD">$ (USD)</option>
+        <option value="INR">₹ (INR)</option>
+        <option value="EUR">€ (EUR)</option>
+        <option value="GBP">£ (GBP)</option>
+      </select>
+      <button class="btn icon" id="theme" title="Toggle theme">◐</button>
+      <button class="btn icon" id="settings" title="Backup and settings">⚙</button>
+    </div>
+  </header>
+
+  <!-- Income Modal -->
+  <div id="incomeModal" class="income-modal hidden" role="dialog" aria-modal="true" aria-labelledby="incomeModalTitle">
+    <div class="income-dialog">
+      <div class="income-modal-head">
+        <h2 id="incomeModalTitle">Add Money</h2>
+        <button type="button" class="income-close" id="closeIncome" aria-label="Close">×</button>
+      </div>
+      <div id="incomeModalContent" class="income-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Internal Device Settings & Backup Modal -->
+  <div id="settingsModal" class="income-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="income-dialog">
+      <div class="income-modal-head">
+        <h2 id="settingsModalTitle">⚙ Device Backup & Settings</h2>
+        <button type="button" class="income-close" id="closeSettings" aria-label="Close">×</button>
+      </div>
+      <div class="income-modal-body">
+        <!-- Schedule Settings -->
+        <div class="setting-box">
+          <h3 id="txtAutoBackupSchedule">📅 Auto Backup Schedule</h3>
+          <p id="txtAutoBackupSub">Choose automatic backup frequency for internal device storage:</p>
+          <select id="autoBackupFreq" style="width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);margin-bottom:8px;background:white;color:var(--ink)">
+            <option value="daily" id="optDaily">Daily (Automatic Backup)</option>
+            <option value="weekly" id="optWeekly">Weekly (Automatic Backup)</option>
+            <option value="off" id="optOff">Disabled</option>
+          </select>
+          <div id="lastBackupDisplay" style="font-size:12px;font-weight:600;color:var(--muted)">Last backup: Never</div>
+        </div>
+
+        <!-- Internal Device Storage Backup -->
+        <div class="setting-box" style="background:#f0fdf4;border-color:#bbf7d0">
+          <h3 style="color:#166534" id="txtInternalBackupTitle">💾 Internal Device Storage Backup</h3>
+          <p style="color:#15803d" id="txtInternalBackupSub">100% Offline — Export backup JSON to device downloads or restore from file.</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn primary" id="btnLocalBackup" style="background:#0f9f6e;border-color:#0f9f6e;width:100%">📥 Export Backup File (JSON)</button>
+            <button class="btn" id="btnShareBackup" style="background:#0284c7;color:white;border-color:#0284c7;width:100%">📤 Share Backup File (JSON)</button>
+            <button class="btn" id="btnLocalRestore" style="width:100%">📂 Import Backup File from Device</button>
+            <button class="btn" id="btnSnapshotRestore" style="width:100%">🔄 Restore Last Auto-Snapshot</button>
+          </div>
+        </div>
+
+        <!-- About App Section -->
+        <div class="setting-box" style="background:#f8fafc;border-color:#e2e8f0;margin-bottom:0">
+          <h3 style="display:flex;align-items:center;justify-content:space-between;margin:0 0 10px">
+            <span>ℹ About App</span>
+            <span style="font-size:12px;color:var(--green);font-weight:700">v3.2</span>
+          </h3>
+          <div style="font-size:13px;line-height:1.55;color:var(--ink)">
+            <p style="margin:0 0 6px;font-weight:700;font-size:15px;color:var(--green)">Daily Expenses Tracker</p>
+            <p style="margin:0 0 10px;color:var(--muted)">Daily Expenses Tracker is a simple and user-friendly app to manage your daily income and expenses. Keep track of your spending, monitor your balance, and stay organized.</p>
+
+            <p style="margin:8px 0 4px;font-weight:700">Key Features:</p>
+            <ul style="margin:0 0 12px;padding-left:18px;color:var(--muted);font-size:12px">
+              <li>Track Income & Expenses</li>
+              <li>View Daily & Monthly Reports</li>
+              <li>Monitor Current Balance</li>
+              <li>Manage Transaction History</li>
+              <li>Backup & Restore Data</li>
+              <li>Export & Share Reports</li>
+              <li>Offline Access</li>
+              <li>Multi-Currency Support</li>
+            </ul>
+
+            <p style="margin:8px 0 12px;font-weight:700;color:var(--green);text-align:center">Manage Your Money, Simplify Your Life!</p>
+
+            <div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:flex;flex-direction:column;gap:6px;font-size:12px">
+              <div><b>Developer:</b> ᴷᵃˡʸᵃⁿ ᶜʰᵃᵏᵐᵃ</div>
+              <div><b>Version:</b> 3.2</div>
+              <div><b>Email:</b> <a href="mailto:kalyanjyotick@gmail.com" style="color:var(--green);text-decoration:none;font-weight:600">kalyanjyotick@gmail.com</a></div>
+              <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+                <b>Connect:</b>
+                <a href="https://www.facebook.com/kalyan.jyoti.ck" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;color:#1877f2;text-decoration:none;font-weight:700;background:#eff6ff;padding:5px 12px;border-radius:20px;border:1px solid #bfdbfe">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="#1877f2"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                  <span>Facebook Profile</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF Statement Preview & Native Export Modal -->
+  <div id="pdfModal" class="income-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+    <div class="income-dialog" style="width:min(100%,700px);max-height:calc(100vh - 32px)">
+      <div class="income-modal-head">
+        <h2 id="pdfModalTitle" style="font-size:16px">Statement Preview</h2>
+        <div style="display:flex;align-items:center;gap:8px">
+          <button type="button" class="btn primary small" id="pdfSaveBtn" style="padding:7px 12px;font-weight:700">📥 Save PDF</button>
+          <button type="button" class="btn small" id="pdfShareBtn" title="Share PDF" style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;font-weight:700">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span id="txtSharePdfLabel">Share</span>
+          </button>
+          <button type="button" class="income-close" id="closePdfModal" aria-label="Close" style="color:#ef4444;font-weight:bold">×</button>
+        </div>
+      </div>
+      <div id="pdfModalFrame" class="income-modal-body" style="background:#fff;color:#1e293b"></div>
+    </div>
+  </div>
+
+  <!-- Dash Cards -->
+  <section class="dash">
+    <div class="card metric">
+      <div class="metric-head"><span id="txtTotalIncomeLabel">TOTAL INCOME</span><span id="hideTag" class="hidden-pill">HIDDEN</span></div>
+      <strong class="green" id="totalIncome">Click eye to reveal</strong>
+      <small id="txtAutoHiddenSub">Auto-hidden — click eye to reveal for 10s</small>
+      <button class="btn small" id="eye" style="margin-top:8px">◉ Show for 10s</button>
+    </div>
+    <div class="card metric">
+      <div class="metric-head" id="txtTotalExpensesLabel">TOTAL EXPENSES</div>
+      <strong class="red" id="totalExpenses">৳0.00</strong>
+      <small><span id="txtTodaysExpensePrefix">Today's expenses: </span><b id="todayExpense">৳0.00</b></small>
+    </div>
+    <div class="card metric">
+      <div class="metric-head" id="txtCurrentBalanceLabel">CURRENT BALANCE</div>
+      <strong class="green" id="balance">৳0.00</strong>
+      <small id="txtTotalSub">Total Income − Total Expenses</small>
+    </div>
+    <div class="card metric">
+      <div class="metric-head" id="txtTodaysExpensesLabel">TODAY'S EXPENSES</div>
+      <strong class="red" id="todayCard">৳0.00</strong>
+      <small id="txtExpensesRecordedToday">Expenses recorded today</small>
+    </div>
+  </section>
+
+  <!-- Main Grid -->
+  <div class="main" id="main">
+    <div id="formPlaceholder" class="hidden"></div>
+    <section class="panel" id="formPanel">
+      <h2 id="formTitle">Add Expense</h2>
+      <form id="entryForm">
+        <div class="field"><label for="date" id="lblDate">Date</label><input type="date" id="date" required></div>
+        <div class="field">
+          <label for="categorySelect" id="lblCategory">Category / Reason</label>
+          <select id="categorySelect" required style="width:100%;border:1px solid #cfd7df;border-radius:9px;padding:12px;background:white;color:var(--ink);min-height:44px">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+        <div class="field"><label for="amount" id="lblAmount">Amount (<span id="currencyLabel">৳</span>)</label><input class="amount" id="amount" type="number" min="0.01" step="0.01" placeholder="৳ 0.00" required></div>
+        <button class="save" id="saveBtn">Save Expense</button>
+        <button type="button" class="btn hidden" id="cancelEdit" style="width:100%;margin-top:7px">Cancel Edit</button>
+      </form>
+    </section>
+
+    <section class="panel" id="transactionsPanel">
+      <div class="tx-head">
+        <h2><span id="txtTransactionsTitle">Transactions</span> <span class="count" id="entryCount">0 entries</span></h2>
+        <div class="quick-scroll">
+          <button class="active" data-quick="all" id="btnQuickAll">All</button>
+          <button data-quick="last5" id="btnQuickLast5">Last 5</button>
+          <button data-quick="today" id="btnQuickToday">Today</button>
+          <button data-quick="yesterday" id="btnQuickYesterday">Yesterday</button>
+          <button data-quick="week" id="btnQuickWeek">This Week</button>
+          <button data-quick="month" id="btnQuickMonth">This Month</button>
+          <button data-quick="year" id="btnQuickYear">This Year</button>
+        </div>
+      </div>
+      <div class="filter">
+        <select class="search" id="categoryFilter" aria-label="Category Filter">
+          <!-- Populated via JS -->
+        </select>
+        <label><span id="lblFromDate">From</span> <input id="fromDate" type="date"></label>
+        <label><span id="lblToDate">To</span> <input id="toDate" type="date"></label>
+        <button class="btn reset" id="reset">Reset</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th id="thDate">Date</th>
+              <th id="thType">Type</th>
+              <th id="thReason">Reason / Note</th>
+              <th id="thAmount">Amount</th>
+              <th id="thAction">Action</th>
+            </tr>
+          </thead>
+          <tbody id="transactions">
+            <tr><td colspan="5" class="empty">No matching transactions found.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Summary -->
+  <section class="panel summary">
+    <div class="summary-top">
+      <div>
+        <h2 id="txtMonthlySummaryTitle">Monthly Expense Summary</h2>
+        <small style="color:var(--muted)" id="txtMonthlySummarySub">Monthly income, expenses, and balance overview</small>
+      </div>
+      <input class="month-select" type="month" id="summaryMonth">
+    </div>
+    <div class="summary-meta">
+      <span><span id="lblMonthMeta">Month: </span><b id="sMonth">—</b></span>
+      <span><span id="lblEntriesMeta">Entries: </span><b id="sEntries">0</b></span>
+      <span><span id="lblDepositsMeta">Deposits: </span><b class="green" id="sIncome">৳0.00</b></span>
+      <span><span id="lblExpensesMeta">Expenses: </span><b class="red" id="sExpense">৳0.00</b></span>
+      <span><span id="lblNetMeta">Net Balance: </span><b id="sNet">৳0.00</b></span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+      <button class="btn" id="monthCsv">Export Monthly CSV</button>
+      <button class="btn" id="monthPdf">Export PDF</button>
+      <button class="btn" id="categoryPdf">Category PDF Report</button>
+      <button class="btn primary" id="share">Share PDF Summary</button>
+    </div>
+  </section>
+
+  <div class="footer" id="txtFooter">Daily Expenses Tracker · Your data stays on this device.</div>
+</div>
+
+<!-- Mobile Navigation Bar -->
+<div class="mobile-nav">
+  <button class="btn primary" id="mobAddExpense">+ Expense</button>
+  <button class="btn" id="mobAddMoney" style="background:var(--green2);color:white">+ Income</button>
+  <button class="btn btn-top" id="mobTopBtn" title="Scroll to top">↑</button>
+</div>
+
+<!-- Floating Scroll to Top button -->
+<button class="scroll-top" id="scrollTopBtn" title="Scroll to top">↑</button>
+
+<!-- Toast element -->
+<div class="toast" id="toast"></div>
+
+<input type="file" id="restoreFile" accept="application/json" class="hidden">
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+
+function showToast(msg){
+  const t=$('toast');
+  if(!t)return;
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+document.addEventListener('click',function(e){
+  const b=e.target&&e.target.closest?e.target.closest('#closeIncome'):null;
+  if(b){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    closeIncomeModal();
+  }
+},{passive:false});
+
+const i18n = {
+  en: {
+    appTitle: "Daily Expenses Tracker",
+    appSubtitle: "Track your daily expenses, deposits, and monthly balances offline.",
+    addExpense: "+ Add Expense",
+    addMoney: "+ Add Money",
+    totalIncomeLabel: "TOTAL INCOME",
+    clickToReveal: "Click eye to reveal",
+    autoHiddenSub: "Auto-hidden — click eye to reveal for 10s",
+    showFor10s: "◉ Show for 10s",
+    hideIn: "◉ Hide in ",
+    totalExpensesLabel: "TOTAL EXPENSES",
+    todaysExpensesLabel: "TODAY'S EXPENSES",
+    currentBalanceLabel: "CURRENT BALANCE",
+    todaysExpensePrefix: "Today's expenses: ",
+    totalSub: "Total Income − Total Expenses",
+    expensesRecordedToday: "Expenses recorded today",
+    addExpenseTitle: "Add Expense",
+    addMoneyTitle: "Add Money",
+    dateLabel: "Date",
+    categoryLabel: "Category / Reason",
+    amountLabel: "Amount",
+    saveExpenseBtn: "Save Expense",
+    saveIncomeBtn: "Save Income",
+    cancelEditBtn: "Cancel Edit",
+    transactionsTitle: "Transactions",
+    entriesCount: "entries",
+    all: "All",
+    last5: "Last 5",
+    today: "Today",
+    yesterday: "Yesterday",
+    thisWeek: "This Week",
+    thisMonth: "This Month",
+    thisYear: "This Year",
+    allCategories: "All Categories",
+    fromDate: "From",
+    toDate: "To",
+    resetFilter: "Reset",
+    dateTh: "Date",
+    typeTh: "Type",
+    reasonTh: "Reason / Note",
+    amountTh: "Amount",
+    actionTh: "Action",
+    noTransactions: "No matching transactions found.",
+    editBtn: "Edit",
+    deleteBtn: "Delete",
+    monthlySummaryTitle: "Monthly Expense Summary",
+    monthlySummarySub: "Monthly income, expenses, and balance overview",
+    monthLabel: "Month: ",
+    entriesMeta: "Entries: ",
+    depositsMeta: "Deposits: ",
+    expensesMeta: "Expenses: ",
+    netBalanceMeta: "Net Balance: ",
+    exportCsvBtn: "Export Monthly CSV",
+    exportPdfBtn: "Export PDF",
+    exportCategoryPdfBtn: "Category PDF Report",
+    shareSummaryBtn: "Share PDF Summary",
+    footerText: "Daily Expenses Tracker · Your data stays on this device.",
+    backupSettingsTitle: "⚙ Device Backup & Settings",
+    autoBackupSchedule: "📅 Auto Backup Schedule",
+    autoBackupSub: "Choose automatic backup frequency for internal device storage:",
+    dailyOption: "Daily (Automatic Backup)",
+    weeklyOption: "Weekly (Automatic Backup)",
+    offOption: "Disabled",
+    lastBackupNever: "Last backup: Never",
+    lastBackupPrefix: "Last backup: ",
+    internalBackupTitle: "💾 Internal Device Storage Backup",
+    internalBackupSub: "100% Offline — Export backup JSON to device downloads or restore from file.",
+    exportJsonBtn: "📥 Export Backup File (JSON)",
+    shareJsonBtn: "📤 Share Backup File (JSON)",
+    importJsonBtn: "📂 Import Backup File from Device",
+    restoreSnapshotBtn: "🔄 Restore Last Auto-Snapshot",
+    hiddenPill: "HIDDEN",
+    catGrocery: "Grocery",
+    catFood: "Food & Lunch",
+    catRent: "Rent & Bills",
+    catTransport: "Transport / Rickshaw",
+    catShopping: "Shopping",
+    catMedical: "Medical & Health",
+    catEntertainment: "Entertainment & Snacks",
+    catSalary: "Salary",
+    catOwnEarning: "Own Earning",
+    catBusiness: "Business Profit",
+    catFreelance: "Freelance / Project",
+    catGift: "Gift & Bonus",
+    catOther: "Other"
+  },
+  bn: {
+    appTitle: "ডেইলি এক্সপেনসেস ট্র্যাকার",
+    appSubtitle: "আপনার দৈনিক খরচ, জমা ও মাসিক ব্যালেন্স অফলাইনে হিসাব রাখুন।",
+    addExpense: "+ খরচ যোগ করুন",
+    addMoney: "+ টাকা যোগ করুন",
+    totalIncomeLabel: "মোট আয়",
+    clickToReveal: "দেখার জন্য চোখ আইকনে ক্লিক করুন",
+    autoHiddenSub: "গোপন করা আছে — ১০ সেকেন্ড দেখতে ক্লিক করুন",
+    showFor10s: "◉ ১০ সেকেন্ড দেখুন",
+    hideIn: "◉ বন্ধ হবে ",
+    totalExpensesLabel: "মোট খরচ",
+    todaysExpensesLabel: "আজকের খরচ",
+    currentBalanceLabel: "বর্তমান ব্যালেন্স",
+    todaysExpensePrefix: "আজকের মোট খরচ: ",
+    totalSub: "মোট জমা − মোট খরচ",
+    expensesRecordedToday: "আজকের নথিভুক্ত খরচ",
+    addExpenseTitle: "খরচ যোগ করুন",
+    addMoneyTitle: "টাকা যোগ করুন",
+    dateLabel: "তারিখ",
+    categoryLabel: "ক্যাটাগরি / বিবরণ",
+    amountLabel: "টাকার পরিমাণ",
+    saveExpenseBtn: "খরচ সেভ করুন",
+    saveIncomeBtn: "জমা সেভ করুন",
+    cancelEditBtn: "সম্পাদনা বাতিল",
+    transactionsTitle: "লেনদেন তালিকা",
+    entriesCount: "টি হিসাব",
+    all: "সব",
+    last5: "সর্বশেষ ৫টি",
+    today: "আজ",
+    yesterday: "গতকাল",
+    thisWeek: "এই সপ্তাহ",
+    thisMonth: "এই মাস",
+    thisYear: "এই বছর",
+    allCategories: "সব ক্যাটাগরি",
+    fromDate: "হতে",
+    toDate: "পর্যন্ত",
+    resetFilter: "পুনরায় সেট",
+    dateTh: "তারিখ",
+    typeTh: "ধরন",
+    reasonTh: "ক্যাটাগরি / বিবরণ",
+    amountTh: "পরিমাণ",
+    actionTh: "পদক্ষেপ",
+    noTransactions: "কোনো লেনদেন পাওয়া যায়নি।",
+    editBtn: "সম্পাদনা",
+    deleteBtn: "মুছে ফেলুন",
+    monthlySummaryTitle: "মাসিক খরচের সামারি",
+    monthlySummarySub: "মাসিক আয়, খরচ ও ব্যালেন্স ওভারভিউ",
+    monthLabel: "মাস: ",
+    entriesMeta: "মোট লেনদেন: ",
+    depositsMeta: "মোট জমা: ",
+    expensesMeta: "মোট খরচ: ",
+    netBalanceMeta: "অবশিষ্ট ব্যালেন্স: ",
+    exportCsvBtn: "মাসিক CSV ব্যাকআপ",
+    exportPdfBtn: "PDF সেভ / রিপোর্ট",
+    exportCategoryPdfBtn: "ক্যাটাগরি PDF রিপোর্ট",
+    shareSummaryBtn: "PDF সামারি শেয়ার",
+    footerText: "ডেইলি এক্সপেনসেস ট্র্যাকার · আপনার ডেটা কেবল এই ডিভাইসেই সুরক্ষিত।",
+    backupSettingsTitle: "⚙ ডিভাইস ব্যাকআপ ও সেটিংস",
+    autoBackupSchedule: "📅 স্বয়ংক্রিয় ডিভাইস ব্যাকআপ",
+    autoBackupSub: "ডিভাইস মেমরিতে স্বয়ংক্রিয় ব্যাকআপের সময়সূচী বেছে নিন:",
+    dailyOption: "প্রতিদিন (স্বয়ংক্রিয় ব্যাকআপ)",
+    weeklyOption: "সাপ্তাহিক (স্বয়ংক্রিয় ব্যাকআপ)",
+    offOption: "বন্ধ",
+    lastBackupNever: "সর্বশেষ ব্যাকআপ: কখনো নয়",
+    lastBackupPrefix: "সর্বশেষ ব্যাকআপ: ",
+    internalBackupTitle: "💾 ডিভাইস ব্যাকআপ ও রিস্টোর",
+    internalBackupSub: "১০০% অফলাইন — ব্যাকআপ ফাইল ডাউনলোড করুন বা ফাইল থেকে রিস্টোর করুন।",
+    exportJsonBtn: "📥 JSON ফাইল ব্যাকআপ নিন",
+    shareJsonBtn: "📤 ব্যাকআপ ফাইল শেয়ার করুন (JSON)",
+    importJsonBtn: "📂 ডিভাইস ফাইল থেকে রিস্টোর",
+    restoreSnapshotBtn: "🔄 শেষ স্ন্যাপশট রিস্টোর করুন",
+    hiddenPill: "গোপন",
+    catGrocery: "বাজার ও গ্রোসারি",
+    catFood: "খাবার ও লাঞ্চ",
+    catRent: "বাসা ভাড়া ও বিল",
+    catTransport: "যাতায়াত ও রিকশা",
+    catShopping: "কেনাকাটা",
+    catMedical: "চিকিৎসা ও ওষুধ",
+    catEntertainment: "বিনোদন ও স্ন্যাকস",
+    catSalary: "বেতন",
+    catOwnEarning: "নিজের আয়",
+    catBusiness: "ব্যবসার লাভ",
+    catFreelance: "ফ্রিল্যান্সিং",
+    catGift: "উপহার ও বোনাস",
+    catOther: "অন্যান্য"
+  },
+  hi: {
+    appTitle: "Daily Expenses Tracker",
+    appSubtitle: "अपने दैनिक खर्च, जमा और मासिक बैलेंस को ऑफलाइन ट्रैक करें।",
+    addExpense: "+ खर्च जोड़ें",
+    addMoney: "+ जमा जोड़ें",
+    totalIncomeLabel: "कुल आय",
+    clickToReveal: "देखने के लिए आंख आइकन पर क्लिक करें",
+    autoHiddenSub: "छिपा हुआ है — 10 सेकंड देखने के लिए क्लिक करें",
+    showFor10s: "◉ 10 सेकंड देखें",
+    hideIn: "◉ बंद होगा ",
+    totalExpensesLabel: "कुल खर्च",
+    todaysExpensesLabel: "आज का खर्च",
+    currentBalanceLabel: "वर्तमान बैलेंस",
+    todaysExpensePrefix: "आज का कुल खर्च: ",
+    totalSub: "कुल आय − कुल खर्च",
+    expensesRecordedToday: "आज दर्ज किए गए खर्च",
+    addExpenseTitle: "खर्च जोड़ें",
+    addMoneyTitle: "जमा जोड़ें",
+    dateLabel: "तारीख",
+    categoryLabel: "श्रेणी / विवरण",
+    amountLabel: "राशि",
+    saveExpenseBtn: "खर्च सहेजें",
+    saveIncomeBtn: "जमा सहेजें",
+    cancelEditBtn: "संपादन रद्द करें",
+    transactionsTitle: "लेन-देन सूची",
+    entriesCount: "प्रविष्टियां",
+    all: "सभी",
+    last5: "अंतिम 5",
+    today: "आज",
+    yesterday: "कल",
+    thisWeek: "इस सप्ताह",
+    thisMonth: "इस महीने",
+    thisYear: "इस वर्ष",
+    allCategories: "सभी श्रेणियां",
+    fromDate: "से",
+    toDate: "तक",
+    resetFilter: "रीसेट",
+    dateTh: "तारीख",
+    typeTh: "प्रकार",
+    reasonTh: "श्रेणी / विवरण",
+    amountTh: "राशि",
+    actionTh: "कार्रवाई",
+    noTransactions: "कोई लेन-देन नहीं मिला।",
+    editBtn: "संपादित करें",
+    deleteBtn: "हटाएं",
+    monthlySummaryTitle: "मासिक खर्च सारांश",
+    monthlySummarySub: "मासिक आय, खर्च और बैलेंस विवरण",
+    monthLabel: "महीना: ",
+    entriesMeta: "कुल लेन-देन: ",
+    depositsMeta: "कुल जमा: ",
+    expensesMeta: "कुल खर्च: ",
+    netBalanceMeta: "शेष बैलेंस: ",
+    exportCsvBtn: "मासिक CSV निर्यात",
+    exportPdfBtn: "PDF सहेजें / निर्यात",
+    exportCategoryPdfBtn: "श्रेणी PDF रिपोर्ट",
+    shareSummaryBtn: "PDF सारांश साझा करें",
+    footerText: "Daily Expenses Tracker · आपका डेटा केवल इसी डिवाइस पर सुरक्षित है।",
+    backupSettingsTitle: "⚙ डिवाइस बैकअप और सेटिंग्स",
+    autoBackupSchedule: "📅 स्वचालित डिवाइस बैकअप",
+    autoBackupSub: "आंतरिक डिवाइस संग्रहण के लिए स्वचालित बैकअप चुनें:",
+    dailyOption: "दैनिक (स्वचालित बैकअप)",
+    weeklyOption: "साप्ताहिक (स्वचालित बैकअप)",
+    offOption: "बंद",
+    lastBackupNever: "अंतिम बैकअप: कभी नहीं",
+    lastBackupPrefix: "अंतिम बैकअप: ",
+    internalBackupTitle: "💾 डिवाइस बैकअप और रीस्टोर",
+    internalBackupSub: "100% ऑफ़लाइन — बैकअप फ़ाइल डाउनलोड करें या फ़ाइल से रीस्टोर करें।",
+    exportJsonBtn: "📥 JSON फ़ाइल बैकअप लें",
+    shareJsonBtn: "📤 बैकअप फ़ाइल साझा करें (JSON)",
+    importJsonBtn: "📂 फ़ाइल से रीस्टोर करें",
+    restoreSnapshotBtn: "🔄 अंतिम बैकअप रीस्टोर करें",
+    hiddenPill: "छिपा हुआ",
+    catGrocery: "किराना और राशन",
+    catFood: "खाना और लंच",
+    catRent: "किराया और बिल",
+    catTransport: "यातायात और रिक्शा",
+    catShopping: "खरीदारी",
+    catMedical: "चिकित्सा और दवाएं",
+    catEntertainment: "मनोरंजन और नाश्ता",
+    catSalary: "वेतन",
+    catOwnEarning: "अपनी कमाई",
+    catBusiness: "व्यापार लाभ",
+    catFreelance: "फ्रीलांसिंग",
+    catGift: "उपहार और बोनस",
+    catOther: "अन्य"
+  }
+};
+
+const STORE='hisabProDataV1',CUR='hisabProCurrency',THEME='hisabProTheme',BACKUP_SET='hisabProBackupConfigV1',SNAPSHOT_SET='hisabProAutoSnapshotV1',LANG_SET='hisabProLangV1';
+let data=[],mode='expense',editing=null,visible=false,hideTimer=null,hideInterval=null,countdown=10,quick='all',currentLang='en';
+let backupConfig={freq:'daily',lastBackup:null};
+let currentPdfHtml = '', currentPdfFileName = '';
+
+const EXPENSE_CATEGORIES = ["Grocery","Food & Lunch","Rent & Bills","Transport / Rickshaw","Shopping","Medical & Health","Entertainment & Snacks","Other"];
+const INCOME_CATEGORIES = ["Salary","Own Earning","Business Profit","Freelance / Project","Gift & Bonus","Other"];
+
+const symbols={BDT:'৳',USD:'$',INR:'₹',EUR:'€',GBP:'£'};
+
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const yearNow=()=>today().slice(0,4);
+const cur=()=>$("currency").value;
+const sym=()=>symbols[cur()]||cur();
+
+function money(n){
+  return sym()+(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+function safe(s){
+  return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function t(key){
+  return (i18n[currentLang]&&i18n[currentLang][key])||i18n.en[key]||'';
+}
+
+function getCategoryLabel(catKey){
+  const map = {
+    "Grocery": t("catGrocery"),
+    "Food & Lunch": t("catFood"),
+    "Rent & Bills": t("catRent"),
+    "Transport / Rickshaw": t("catTransport"),
+    "Shopping": t("catShopping"),
+    "Medical & Health": t("catMedical"),
+    "Entertainment & Snacks": t("catEntertainment"),
+    "Salary": t("catSalary"),
+    "Own Earning": t("catOwnEarning"),
+    "Business Profit": t("catBusiness"),
+    "Freelance / Project": t("catFreelance"),
+    "Gift & Bonus": t("catGift"),
+    "Other": t("catOther")
+  };
+  return map[catKey] || catKey;
+}
+
+// Step-by-Step Back Handler for Android Hardware Back Button
+window.handleAndroidBack = function() {
+  const pdfModal = $('pdfModal');
+  const incomeModal = $('incomeModal');
+  const settingsModal = $('settingsModal');
+
+  if (pdfModal && !pdfModal.classList.contains('hidden')) {
+    closePdfModal();
+    return true;
+  }
+  if (incomeModal && !incomeModal.classList.contains('hidden')) {
+    closeIncomeModal();
+    return true;
+  }
+  if (settingsModal && !settingsModal.classList.contains('hidden')) {
+    closeSettingsModal();
+    return true;
+  }
+  if (editing) {
+    resetForm();
+    return true;
+  }
+  return false;
+};
+
+function updateLanguageUI(){
+  $('txtAppTitle').textContent = t('appTitle');
+  $('txtAppSubtitle').textContent = t('appSubtitle');
+  $('addExpenseBtn').textContent = t('addExpense');
+  $('addMoney').textContent = t('addMoney');
+  $('txtTotalIncomeLabel').textContent = t('totalIncomeLabel');
+  $('txtAutoHiddenSub').textContent = t('autoHiddenSub');
+  $('txtTotalExpensesLabel').textContent = t('totalExpensesLabel');
+  $('txtCurrentBalanceLabel').textContent = t('currentBalanceLabel');
+  $('txtTotalSub').textContent = t('totalSub');
+  $('txtTodaysExpensesLabel').textContent = t('todaysExpensesLabel');
+  $('txtExpensesRecordedToday').textContent = t('expensesRecordedToday');
+  $('txtTodaysExpensePrefix').textContent = t('todaysExpensePrefix');
+
+  $('formTitle').textContent = mode === 'expense' ? t('addExpenseTitle') : t('addMoneyTitle');
+  $('lblDate').textContent = t('dateLabel');
+  $('lblCategory').textContent = t('categoryLabel');
+  $('lblAmount').textContent = t('amountLabel');
+  $('saveBtn').textContent = mode === 'expense' ? t('saveExpenseBtn') : t('saveIncomeBtn');
+  $('cancelEdit').textContent = t('cancelEditBtn');
+
+  $('txtTransactionsTitle').textContent = t('transactionsTitle');
+  $('btnQuickAll').textContent = t('all');
+  if($('btnQuickLast5'))$('btnQuickLast5').textContent = t('last5');
+  $('btnQuickToday').textContent = t('today');
+  $('btnQuickYesterday').textContent = t('yesterday');
+  $('btnQuickWeek').textContent = t('thisWeek');
+  $('btnQuickMonth').textContent = t('thisMonth');
+  $('btnQuickYear').textContent = t('thisYear');
+
+  $('lblFromDate').textContent = t('fromDate');
+  $('lblToDate').textContent = t('toDate');
+  $('reset').textContent = t('resetFilter');
+
+  $('thDate').textContent = t('dateTh');
+  $('thType').textContent = t('typeTh');
+  $('thReason').textContent = t('reasonTh');
+  $('thAmount').textContent = t('amountTh');
+  $('thAction').textContent = t('actionTh');
+
+  $('txtMonthlySummaryTitle').textContent = t('monthlySummaryTitle');
+  $('txtMonthlySummarySub').textContent = t('monthlySummarySub');
+  $('lblMonthMeta').textContent = t('monthLabel');
+  $('lblEntriesMeta').textContent = t('entriesMeta');
+  $('lblDepositsMeta').textContent = t('depositsMeta');
+  $('lblExpensesMeta').textContent = t('expensesMeta');
+  $('lblNetMeta').textContent = t('netBalanceMeta');
+
+  $('monthCsv').textContent = t('exportCsvBtn');
+  $('monthPdf').textContent = t('exportPdfBtn');
+  $('categoryPdf').textContent = t('exportCategoryPdfBtn');
+  $('share').textContent = t('shareSummaryBtn');
+  $('txtFooter').textContent = t('footerText');
+
+  $('settingsModalTitle').textContent = t('backupSettingsTitle');
+  $('txtAutoBackupSchedule').textContent = t('autoBackupSchedule');
+  $('txtAutoBackupSub').textContent = t('autoBackupSub');
+  $('optDaily').textContent = t('dailyOption');
+  $('optWeekly').textContent = t('weeklyOption');
+  $('optOff').textContent = t('optOff');
+  $('txtInternalBackupTitle').textContent = t('internalBackupTitle');
+  $('txtInternalBackupSub').textContent = t('internalBackupSub');
+  $('btnLocalBackup').textContent = t('exportJsonBtn');
+  if($('btnShareBackup'))$('btnShareBackup').textContent = t('shareJsonBtn');
+  $('btnLocalRestore').textContent = t('importJsonBtn');
+  $('btnSnapshotRestore').textContent = t('restoreSnapshotBtn');
+
+  if(mobAddExpense)$('mobAddExpense').textContent = t('addExpense');
+  if(mobAddMoney)$('mobAddMoney').textContent = t('addMoney');
+
+  updateCategoryDropdown(mode);
+  updateCategoryFilterDropdown();
+  render();
+}
+
+function updateCategoryDropdown(m) {
+  const select = $('categorySelect');
+  if (!select) return;
+  const list = m === 'expense' ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
+  select.innerHTML = list.map(c => `<option value="${c}">${getCategoryLabel(c)}</option>`).join('');
+}
+
+function updateCategoryFilterDropdown() {
+  const select = $('categoryFilter');
+  if (!select) return;
+  const currentVal = select.value;
+  const allList = [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES.filter(x => !EXPENSE_CATEGORIES.includes(x))];
+  let html = `<option value="">${t('allCategories')}</option>`;
+  html += allList.map(c => `<option value="${c}">${getCategoryLabel(c)}</option>`).join('');
+  select.innerHTML = html;
+  select.value = currentVal;
+}
+
+function loadConfig(){
+  try{
+    const cfg=JSON.parse(localStorage.getItem(BACKUP_SET));
+    if(cfg)backupConfig=Object.assign(backupConfig,cfg);
+  }catch(e){}
+  currentLang = localStorage.getItem(LANG_SET) || 'en';
+  if($('langSelect'))$('langSelect').value = currentLang;
+}
+
+function saveConfig(){
+  localStorage.setItem(BACKUP_SET,JSON.stringify(backupConfig));
+  updateSettingsUI();
+}
+
+function load(){
+  try{
+    const v=JSON.parse(localStorage.getItem(STORE)||'[]');
+    data=Array.isArray(v)?v.filter(x=>x&&x.id&&['income','expense'].includes(x.type)):[];
+  }catch{data=[];}
+}
+
+function persist(){
+  localStorage.setItem(STORE,JSON.stringify(data));
+  checkScheduledBackup();
+}
+
+function total(type,arr=data){
+  return arr.filter(x=>x.type===type).reduce((s,x)=>s+Number(x.amount||0),0);
+}
+
+function setMode(m){
+  mode=m;
+  $('formTitle').textContent = m === 'expense' ? t('addExpenseTitle') : t('addMoneyTitle');
+  $('saveBtn').textContent = m === 'expense' ? t('saveExpenseBtn') : t('saveIncomeBtn');
+  updateCategoryDropdown(m);
+}
+
+function openIncomeModal(){
+  if(editing)resetForm();
+  const panel=$('formPanel'),placeholder=$('formPlaceholder');
+  if(placeholder&&placeholder.parentNode&&panel.parentNode!==$('incomeModalContent')){
+    placeholder.parentNode.insertBefore(placeholder,panel.nextSibling);
+  }
+  setMode('income');
+  $('incomeModalContent').appendChild(panel);
+  $('incomeModal').classList.remove('hidden');
+  $('date').value=today();
+  setTimeout(()=>$('amount').focus(),50);
+}
+
+function closeIncomeModal(){
+  const modal=$('incomeModal');
+  if(!modal||modal.classList.contains('hidden'))return;
+  const panel=$('formPanel'),placeholder=$('formPlaceholder'),main=$('main');
+  if(placeholder&&placeholder.parentNode){
+    placeholder.parentNode.insertBefore(panel,placeholder);
+  }else if(main){
+    main.insertBefore(panel,main.firstChild);
+  }
+  modal.classList.add('hidden');
+  if($('entryForm'))$('entryForm').reset();
+  $('date').value=today();
+  editing=null;
+  $('cancelEdit').classList.add('hidden');
+  setMode('expense');
+}
+
+function openSettingsModal(){
+  updateSettingsUI();
+  $('settingsModal').classList.remove('hidden');
+}
+
+function closeSettingsModal(){
+  $('settingsModal').classList.add('hidden');
+}
+
+function openPdfModal(htmlContent, fileName) {
+  currentPdfHtml = htmlContent;
+  currentPdfFileName = fileName;
+  $('pdfModalFrame').innerHTML = htmlContent;
+  $('pdfModal').classList.remove('hidden');
+}
+
+function closePdfModal() {
+  $('pdfModal').classList.add('hidden');
+}
+
+function updateSettingsUI(){
+  $('autoBackupFreq').value=backupConfig.freq||'daily';
+  $('lastBackupDisplay').textContent = backupConfig.lastBackup ? t('lastBackupPrefix') + new Date(backupConfig.lastBackup).toLocaleString() : t('lastBackupNever');
+}
+
+function autoSaveSnapshot(){
+  const backupObj={
+    app:'Daily Expenses Tracker',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    currency:cur(),
+    transactions:data
+  };
+  localStorage.setItem(SNAPSHOT_SET,JSON.stringify(backupObj));
+  backupConfig.lastBackup=new Date().toISOString();
+  saveConfig();
+}
+
+function restoreSnapshot(){
+  try{
+    const raw=localStorage.getItem(SNAPSHOT_SET);
+    if(!raw){
+      alert('No internal auto-snapshot found.');
+      return;
+    }
+    const obj=JSON.parse(raw);
+    const items=Array.isArray(obj)?obj:obj.transactions;
+    if(Array.isArray(items)&&confirm('Restore '+items.length+' transactions from last auto-snapshot?')){
+      data=items.filter(x=>x&&x.id&&['income','expense'].includes(x.type));
+      persist();
+      render();
+      showToast('Restored '+items.length+' transactions from snapshot');
+      closeSettingsModal();
+    }
+  }catch(e){
+    alert('Failed to restore snapshot.');
+  }
+}
+
+function reveal(){
+  visible=true;
+  countdown=10;
+  $('totalIncome').textContent=money(total('income'));
+  $('hideTag').classList.add('hidden');
+  $('eye').textContent = t('hideIn') + countdown + 's';
+  clearTimeout(hideTimer);
+  clearInterval(hideInterval);
+  hideTimer=setTimeout(hideIncome,10000);
+  hideInterval=setInterval(()=>{
+    countdown--;
+    if(countdown>0){
+      $('eye').textContent = t('hideIn') + countdown + 's';
+    }else{
+      hideIncome();
+    }
+  },1000);
+}
+
+function hideIncome(){
+  visible=false;
+  clearTimeout(hideTimer);
+  clearInterval(hideInterval);
+  hideTimer=null;
+  hideInterval=null;
+  $('totalIncome').textContent = t('clickToReveal');
+  $('hideTag').classList.remove('hidden');
+  $('eye').textContent = t('showFor10s');
+}
+
+function renderDash(){
+  let ex=total('expense'),inc=total('income'),td=total('expense',data.filter(x=>x.date===today()));
+  $('totalExpenses').textContent=money(ex);
+  $('balance').textContent=money(inc-ex);
+  $('todayExpense').textContent=money(td);
+  $('todayCard').textContent=money(td);
+  if(visible)$('totalIncome').textContent=money(inc);
+}
+
+function getYesterdayDate(){
+  const d=new Date();
+  d.setDate(d.getDate()-1);
+  return d.toISOString().slice(0,10);
+}
+
+function getStartOfWeek(){
+  const d=new Date();
+  const day=d.getDay();
+  const diff=d.getDate()-day+(day===0?-6:1);
+  const monday=new Date(d.setDate(diff));
+  return monday.toISOString().slice(0,10);
+}
+
+function filtered(){
+  let cat=$('categoryFilter').value,from=$('fromDate').value,to=$('toDate').value,now=today();
+  const yest=getYesterdayDate();
+  const startOfWeek=getStartOfWeek();
+
+  let list = data.filter(x=>{
+    if(from&&x.date<from)return false;
+    if(to&&x.date>to)return false;
+    if(cat&&x.note!==cat)return false;
+
+    if(quick==='today')return x.date===now;
+    if(quick==='yesterday')return x.date===yest;
+    if(quick==='week')return x.date>=startOfWeek&&x.date<=now;
+    if(quick==='month')return x.date.slice(0,7)===monthNow();
+    if(quick==='year')return x.date.slice(0,4)===yearNow();
+    return true;
+  }).sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created);
+
+  if (quick === 'last5') {
+    return list.slice(0, 5);
+  }
+  return list;
+}
+
+function renderTransactions(){
+  let arr=filtered();
+  $('entryCount').textContent=arr.length+' '+t('entriesCount');
+  $('transactions').innerHTML=arr.length?arr.map(x=>`
+    <tr>
+      <td>${safe(x.date)}</td>
+      <td><span class="type ${x.type}">${x.type.toUpperCase()}</span></td>
+      <td>${safe(getCategoryLabel(x.note)||"—")}</td>
+      <td class="${x.type==='income'?'green':'red'}"><b>${x.type==='income'?'+':'−'}${money(x.amount)}</b></td>
+      <td>
+        <div class="row-actions">
+          <button data-edit="${x.id}">${t('editBtn')}</button>
+          <button data-delete="${x.id}">${t('deleteBtn')}</button>
+        </div>
+      </td>
+    </tr>
+  `).join(''):`<tr><td colspan="5" class="empty">${t('noTransactions')}</td></tr>`;
+}
+
+function renderSummary(){
+  let m=$('summaryMonth').value||monthNow(),arr=data.filter(x=>x.date.startsWith(m)),inc=total('income',arr),ex=total('expense',arr);
+  $('sMonth').textContent=new Date(m+'-02').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  $('sEntries').textContent=arr.length;
+  $('sIncome').textContent=money(inc);
+  $('sExpense').textContent=money(ex);
+  $('sNet').textContent=money(inc-ex);
+}
+
+function render(){
+  window.requestAnimationFrame(()=>{
+    renderDash();
+    renderTransactions();
+    renderSummary();
+  });
+}
+
+function exportCsv(arr){
+  let rows=[['Date','Type','Reason / Note','Amount']];
+  arr.forEach(x=>{
+    let n=Number(x.amount)||0;
+    rows.push([x.date,x.type,x.note||'',n.toFixed(2)]);
+  });
+  let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  let a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));
+  a.download='expense-transactions-'+($('summaryMonth').value||monthNow())+'.csv';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('CSV Exported Successfully');
+}
+
+function resetForm(){
+  editing=null;
+  $('entryForm').reset();
+  $('date').value=today();
+  $('cancelEdit').classList.add('hidden');
+  setMode('expense');
+  $('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+function localBackup(){
+  let backupObj={
+    app:'Daily Expenses Tracker',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    currency:cur(),
+    transactions:data
+  };
+  let jsonStr = JSON.stringify(backupObj,null,2);
+  let fileName = 'expense-backup-'+today()+'.json';
+
+  if (window.HisabAndroid && window.HisabAndroid.saveJsonBackupFile) {
+    window.HisabAndroid.saveJsonBackupFile(fileName, jsonStr);
+  } else {
+    let blob=new Blob([jsonStr],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=fileName;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    autoSaveSnapshot();
+    showToast('Backup JSON saved to Downloads ➔ DailyExpensesTracker ➔ Backup');
+  }
+}
+
+function shareLocalBackup(){
+  let backupObj={
+    app:'Daily Expenses Tracker',
+    version:1,
+    exportedAt:new Date().toISOString(),
+    currency:cur(),
+    transactions:data
+  };
+  let jsonStr = JSON.stringify(backupObj, null, 2);
+  let fileName = 'expense-backup-' + today() + '.json';
+
+  if(window.HisabAndroid && window.HisabAndroid.shareJsonBackup){
+    window.HisabAndroid.shareJsonBackup(fileName, jsonStr);
+  }else if(navigator.share){
+    try{
+      const file = new File([jsonStr], fileName, {type: 'application/json'});
+      navigator.share({title: 'Daily Expenses Tracker Backup JSON', files: [file]}).catch(()=>localBackup());
+    }catch(e){
+      localBackup();
+    }
+  }else{
+    localBackup();
+  }
+}
+
+function checkScheduledBackup(){
+  if(!backupConfig.freq||backupConfig.freq==='off')return;
+  const now=Date.now();
+  const last=backupConfig.lastBackup?new Date(backupConfig.lastBackup).getTime():0;
+  const daysDiff=(now-last)/(1000*60*60*24);
+
+  const isDue=(backupConfig.freq==='daily'&&daysDiff>=1)||(backupConfig.freq==='weekly'&&daysDiff>=7);
+
+  if(isDue){
+    autoSaveSnapshot();
+    showToast('Auto-backup saved to internal device storage ('+backupConfig.freq+')');
+  }
+}
+
+// Generate PDF HTML Statement in Pure English
+function generateMonthlyPdfHtml() {
+  const m = $('summaryMonth').value || monthNow();
+  const arr = data.filter(x => x.date.startsWith(m)).sort((a,b) => a.date.localeCompare(b.date) || a.created - b.created);
+  const inc = total('income', arr);
+  const ex = total('expense', arr);
+  const mTitle = new Date(m + '-02').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Monthly Expense Statement - ${mTitle}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 25px; color: #1e293b; background: #fff; margin:0; }
+        h1 { font-size: 20px; color: #0f172a; margin: 0 0 4px; }
+        p { margin: 0 0 16px; color: #64748b; font-size: 12px; }
+        .box { border: 1px solid #cbd5e1; background: #f8fafc; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; display: flex; gap: 16px; font-size: 12px; }
+        .box span { flex: 1; }
+        .green { color: #11796f; font-weight: bold; }
+        .red { color: #cf303b; font-weight: bold; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e2e8f0; padding: 9px 11px; font-size: 12px; text-align: left; }
+        th { background: #f1f5f9; color: #475569; text-transform: uppercase; font-size: 10px; }
+        .footer { margin-top: 24px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+      </style>
+    </head>
+    <body>
+      <h1>DAILY EXPENSES TRACKER - MONTHLY STATEMENT</h1>
+      <p>Statement Period: ${mTitle} | Generated: ${new Date().toLocaleDateString('en-US')}</p>
+
+      <div class="box">
+        <span><strong>Total Deposits:</strong> <b class="green">${money(inc)}</b></span>
+        <span><strong>Total Expenses:</strong> <b class="red">${money(ex)}</b></span>
+        <span><strong>Net Balance:</strong> <b>${money(inc - ex)}</b></span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Category / Details</th>
+            <th>Amount (${sym()})</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${arr.length ? arr.map(x => `
+            <tr>
+              <td>${x.date}</td>
+              <td><span style="font-weight:bold;color:${x.type==='income'?'#11796f':'#cf303b'}">${x.type.toUpperCase()}</span></td>
+              <td>${x.note || '—'}</td>
+              <td class="${x.type === 'income' ? 'green' : 'red'}">${x.type === 'income' ? '+' : '-'}${money(x.amount)}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">No transactions recorded for this month.</td></tr>'}
+        </tbody>
+      </table>
+      <div class="footer">Daily Expenses Tracker · Statement generated in Pure English</div>
+    </body>
+    </html>
+  `;
+}
+
+// Generate Category PDF HTML in Pure English
+function generateCategoryPdfHtml() {
+  const selectedCat = $('categoryFilter').value;
+  const m = $('summaryMonth').value || monthNow();
+  const arr = data.filter(x => x.date.startsWith(m) && (!selectedCat || x.note === selectedCat)).sort((a,b) => a.date.localeCompare(b.date) || a.created - b.created);
+  const totalAmount = arr.reduce((s, x) => s + Number(x.amount || 0), 0);
+  const mTitle = new Date(m + '-02').toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Category Statement - ${selectedCat || 'All Categories'}</title>
+      <style>
+        body { font-family: Arial, sans-serif; padding: 25px; color: #1e293b; background: #fff; margin:0; }
+        h1 { font-size: 20px; color: #0f172a; margin: 0 0 4px; }
+        p { margin: 0 0 16px; color: #64748b; font-size: 12px; }
+        .box { border: 1px solid #11796f; background: #f0fdf4; padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; font-size: 12px; color: #166534; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #e2e8f0; padding: 9px 11px; font-size: 12px; text-align: left; }
+        th { background: #f1f5f9; color: #475569; text-transform: uppercase; font-size: 10px; }
+        .green { color: #11796f; font-weight: bold; }
+        .red { color: #cf303b; font-weight: bold; }
+        .footer { margin-top: 24px; font-size: 11px; color: #94a3b8; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 10px; }
+      </style>
+    </head>
+    <body>
+      <h1>DAILY EXPENSES TRACKER - CATEGORY STATEMENT</h1>
+      <p>Period: ${mTitle} | Filter Category: <strong>${selectedCat || 'All Categories'}</strong></p>
+
+      <div class="box">
+        <strong>Total Transactions:</strong> ${arr.length} &nbsp;|&nbsp;
+        <strong>Category Total Amount:</strong> <b>${money(totalAmount)}</b>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Type</th>
+            <th>Category / Details</th>
+            <th>Amount (${sym()})</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${arr.length ? arr.map(x => `
+            <tr>
+              <td>${x.date}</td>
+              <td><span style="font-weight:bold;color:${x.type==='income'?'#11796f':'#cf303b'}">${x.type.toUpperCase()}</span></td>
+              <td>${x.note || '—'}</td>
+              <td class="${x.type === 'income' ? 'green' : 'red'}">${x.type === 'income' ? '+' : '-'}${money(x.amount)}</td>
+            </tr>
+          `).join('') : '<tr><td colspan="4" style="text-align:center;padding:20px;color:#94a3b8">No matching category transactions found.</td></tr>'}
+        </tbody>
+      </table>
+      <div class="footer">Daily Expenses Tracker · Category PDF Statement generated in Pure English</div>
+    </body>
+    </html>
+  `;
+}
+
+function handlePdfSave() {
+  const m = $('summaryMonth').value || monthNow();
+  const baseName = currentPdfFileName ? currentPdfFileName.replace(/\.html$/, '').replace(/\.pdf$/, '') : ('Expense_Statement_' + m);
+  const fName = baseName + '.pdf';
+
+  if (window.HisabAndroid && window.HisabAndroid.savePdfFile) {
+    window.HisabAndroid.savePdfFile(fName, currentPdfHtml);
+  } else {
+    const printWin = window.open('', '_blank');
+    if (printWin) {
+      printWin.document.write(currentPdfHtml);
+      printWin.document.close();
+      printWin.focus();
+      setTimeout(() => {
+        printWin.print();
+      }, 350);
+    } else {
+      alert('Please allow popups to save/print statement.');
+    }
+  }
+}
+
+function handlePdfShare() {
+  const m = $('summaryMonth').value || monthNow();
+  const baseName = currentPdfFileName ? currentPdfFileName.replace(/\.html$/, '').replace(/\.pdf$/, '') : ('Expense_Statement_' + m);
+  const fName = baseName + '.pdf';
+
+  if (window.HisabAndroid && window.HisabAndroid.sharePdfFile) {
+    window.HisabAndroid.sharePdfFile(fName, currentPdfHtml);
+  } else if (navigator.share) {
+    navigator.share({
+      title: 'Expense Statement PDF',
+      text: currentPdfHtml.replace(/<[^>]*>/g, ' ')
+    }).catch(()=>{});
+  } else {
+    handlePdfSave();
+  }
+}
+
+$('date').value=today();
+$('summaryMonth').value=monthNow();
+$('currency').value=localStorage.getItem(CUR)||'BDT';
+$('currencyLabel').textContent=sym();
+if(localStorage.getItem(THEME)==='dark')document.body.classList.add('dark');
+loadConfig();
+load();
+setMode('expense');
+hideIncome();
+updateLanguageUI();
+
+$('langSelect').onchange = e => {
+  currentLang = e.target.value;
+  localStorage.setItem(LANG_SET, currentLang);
+  updateLanguageUI();
+  showToast('Language updated');
+};
+
+$('entryForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  let noteText = $('categorySelect').value;
+
+  let item={
+    id:editing||('t'+Date.now()+Math.random().toString(16).slice(2)),
+    type:mode,
+    date:$('date').value,
+    note:noteText,
+    amount:Number($('amount').value),
+    created:Date.now()
+  };
+  if(!item.date||!(item.amount>0))return;
+
+  if(editing){
+    let old=data.find(x=>x.id===editing);
+    if(old)item.created=old.created;
+    data=data.map(x=>x.id===editing?item:x);
+    showToast('Transaction Updated');
+  }else{
+    data.push(item);
+    showToast((mode==='income'?'Income':'Expense')+' Saved');
+  }
+
+  persist();
+  $('entryForm').reset();
+  $('date').value=today();
+  editing=null;
+  $('cancelEdit').classList.add('hidden');
+
+  if(mode==='income'&&!$('incomeModal').classList.contains('hidden')){
+    closeIncomeModal();
+  }else{
+    setMode('expense');
+  }
+  render();
+});
+
+$('addMoney').onclick=openIncomeModal;
+if($('mobAddMoney'))$('mobAddMoney').onclick=openIncomeModal;
+if($('addExpenseBtn'))$('addExpenseBtn').onclick=()=>{
+  closeIncomeModal();
+  setMode('expense');
+  $('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  $('amount').focus();
+};
+if($('mobAddExpense'))$('mobAddExpense').onclick=()=>{
+  closeIncomeModal();
+  setMode('expense');
+  $('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  $('amount').focus();
+};
+
+$('closeIncome').onclick=e=>{e.preventDefault();e.stopPropagation();closeIncomeModal();};
+$('incomeModal').addEventListener('click',e=>{if(e.target===$('incomeModal'))closeIncomeModal();});
+
+$('settings').onclick=openSettingsModal;
+$('closeSettings').onclick=closeSettingsModal;
+$('settingsModal').addEventListener('click',e=>{if(e.target===$('settingsModal'))closeSettingsModal();});
+
+$('closePdfModal').onclick=closePdfModal;
+$('pdfModal').addEventListener('click',e=>{if(e.target===$('pdfModal'))closePdfModal();});
+
+$('pdfSaveBtn').onclick=handlePdfSave;
+$('pdfShareBtn').onclick=handlePdfShare;
+
+$('autoBackupFreq').onchange=e=>{
+  backupConfig.freq=e.target.value;
+  saveConfig();
+  if(e.target.value!=='off')autoSaveSnapshot();
+  showToast('Auto backup set to '+e.target.value);
+};
+
+$('btnLocalBackup').onclick=()=>localBackup();
+if($('btnShareBackup'))$('btnShareBackup').onclick=()=>shareLocalBackup();
+$('btnLocalRestore').onclick=()=>$('restoreFile').click();
+$('btnSnapshotRestore').onclick=()=>restoreSnapshot();
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeIncomeModal();
+    closeSettingsModal();
+    closePdfModal();
+  }
+});
+
+$('eye').onclick=reveal;
+$('currency').onchange=()=>{
+  localStorage.setItem(CUR,cur());
+  $('currencyLabel').textContent=sym();
+  render();
+  showToast('Currency updated');
+};
+
+$('theme').onclick=()=>{
+  document.body.classList.toggle('dark');
+  localStorage.setItem(THEME,document.body.classList.contains('dark')?'dark':'light');
+};
+
+$('restoreFile').onchange=async e=>{
+  let f=e.target.files[0];
+  if(!f)return;
+  try{
+    let obj=JSON.parse(await f.text()),items=Array.isArray(obj)?obj:obj.transactions;
+    if(!Array.isArray(items))throw Error();
+    if(confirm('Restore '+items.length+' transactions? This replaces current local data.')){
+      data=items.filter(x=>x&&x.id&&['income','expense'].includes(x.type));
+      persist();
+      render();
+      showToast('Restored '+items.length+' transactions');
+      closeSettingsModal();
+    }
+  }catch{
+    alert('Invalid backup file.');
+  }
+  e.target.value='';
+};
+
+['categoryFilter','fromDate','toDate'].forEach(id=>{
+  const el=$(id);
+  if(el)el.addEventListener('change',renderTransactions);
+});
+
+$('reset').onclick=()=>{
+  $('categoryFilter').value='';
+  $('fromDate').value='';
+  $('toDate').value='';
+  quick='all';
+  document.querySelectorAll('[data-quick]').forEach(b=>b.classList.toggle('active',b.dataset.quick==='all'));
+  renderTransactions();
+  showToast('Filters Reset');
+};
+
+document.querySelectorAll('[data-quick]').forEach(b=>b.onclick=()=>{
+  quick=b.dataset.quick;
+  document.querySelectorAll('[data-quick]').forEach(x=>x.classList.toggle('active',x===b));
+  renderTransactions();
+});
+
+$('transactions').onclick=e=>{
+  let ed=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
+  if(ed){
+    let x=data.find(z=>z.id===ed.dataset.edit);
+    if(!x)return;
+    editing=x.id;
+    if(!$('incomeModal').classList.contains('hidden'))closeIncomeModal();
+    if(!$('settingsModal').classList.contains('hidden'))closeSettingsModal();
+    if(!$('pdfModal').classList.contains('hidden'))closePdfModal();
+    $('formPlaceholder').parentNode.insertBefore($('formPanel'),$('formPlaceholder'));
+    setMode(x.type);
+    $('formPanel').scrollIntoView({behavior:'smooth',block:'start'});
+    $('date').value=x.date;
+    if($('categorySelect'))$('categorySelect').value=x.note||'Other';
+    $('amount').value=x.amount;
+    $('formTitle').textContent = 'Edit ' + (x.type === 'income' ? t('addMoneyTitle') : t('addExpenseTitle'));
+    $('saveBtn').textContent = 'Update ' + (x.type === 'income' ? t('addMoneyTitle') : t('addExpenseTitle'));
+    $('cancelEdit').classList.remove('hidden');
+  }
+  if(del&&confirm('Delete this transaction?')){
+    data=data.filter(x=>x.id!==del.dataset.delete);
+    persist();
+    render();
+    showToast('Transaction Deleted');
+  }
+};
+
+$('cancelEdit').onclick=resetForm;
+$('summaryMonth').onchange=renderSummary;
+$('monthCsv').onclick=()=>exportCsv(data.filter(x=>x.date.startsWith($('summaryMonth').value)));
+
+$('monthPdf').onclick=()=>{
+  const html = generateMonthlyPdfHtml();
+  const m = $('summaryMonth').value || monthNow();
+  openPdfModal(html, 'Expense_Monthly_Statement_' + m + '.pdf');
+};
+
+$('categoryPdf').onclick=()=>{
+  const html = generateCategoryPdfHtml();
+  const selectedCat = $('categoryFilter').value;
+  const m = $('summaryMonth').value || monthNow();
+  openPdfModal(html, 'Expense_Category_Statement_' + (selectedCat || 'All') + '_' + m + '.pdf');
+};
+
+$('share').onclick=()=>{
+  const html = generateMonthlyPdfHtml();
+  const m = $('summaryMonth').value || monthNow();
+  openPdfModal(html, 'Expense_Monthly_Statement_' + m + '.pdf');
+};
+
+const scrollBtn=$('scrollTopBtn');
+const mobTopBtn=$('mobTopBtn');
+function handleScroll(){
+  if(window.scrollY>250){
+    if(scrollBtn)scrollBtn.classList.add('visible');
+  }else{
+    if(scrollBtn)scrollBtn.classList.remove('visible');
+  }
+}
+window.addEventListener('scroll',handleScroll,{passive:true});
+if(scrollBtn)scrollBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+if(mobTopBtn)mobTopBtn.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+})();
+</script>
+</body>
+</html>
